@@ -3,7 +3,6 @@ lang: ja
 home:
   welcome: |
     逆瀬川ちゃんのブログです。
-    このブログ記事は主にCoding Agentで執筆されています。
 
 menu_links:
   - text: Blog

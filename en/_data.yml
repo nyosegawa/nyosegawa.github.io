@@ -3,7 +3,6 @@ lang: en
 home:
   welcome: |
     Sakasegawa's blog.
-    Most posts on this blog are written with the help of coding agents.
 
 menu_links:
   - text: Blog

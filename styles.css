@@ -509,24 +509,6 @@ nav.toc a:hover {
   text-decoration-color: rgba(74, 136, 176, 0.4);
 }
 
-/* ====== Coding Agent notice (auto-inserted) ====== */
-
-[lang="ja"] .post-body::before {
-  content: "この記事はCoding Agentを使って執筆されています。";
-  display: block;
-  color: #7a8a98;
-  font-size: 0.85em;
-  margin-bottom: 1.2em;
-}
-
-[lang="en"] .post-body::before {
-  content: "This article was written with a coding agent.";
-  display: block;
-  color: #7a8a98;
-  font-size: 0.85em;
-  margin-bottom: 1.2em;
-}
-
 /* ====== Lang Banner ====== */
 
 .lang-banner {
