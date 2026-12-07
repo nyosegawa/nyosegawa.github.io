@@ -70,6 +70,94 @@ site.process([".css"], (pages) => {
   }
 });
 
+// A post paragraph that holds only a GitHub repository URL becomes a link card.
+// The description and the social preview image come from the repository page at build time;
+// when that fetch fails the card shows the owner/repo name and GitHub's generated image.
+const GITHUB_MARK =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
+
+type RepoMeta = { description: string; image: string };
+const repoMetaCache = new Map<string, Promise<RepoMeta | null>>();
+
+const decodeEntities = (s: string) =>
+  s.replace(/&#(x?)([0-9a-f]+);/gi, (_, hex, n) => String.fromCodePoint(parseInt(n, hex ? 16 : 10)))
+    .replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+
+const metaContent = (html: string, property: string) => {
+  const m = html.match(new RegExp(`<meta[^>]+property="${property}"[^>]+content="([^"]*)"`, "i"));
+  return m ? decodeEntities(m[1]) : "";
+};
+
+const fetchRepoMeta = (repo: string) => {
+  let meta = repoMetaCache.get(repo);
+  if (!meta) {
+    meta = (async () => {
+      try {
+        const res = await fetch(`https://github.com/${repo}`, { signal: AbortSignal.timeout(8000) });
+        if (!res.ok) return null;
+        const html = await res.text();
+        let description = metaContent(html, "og:description").replace(/ - [\w.-]+\/[\w.-]+$/, "");
+        // GitHub fills this in for a repository without a description
+        if (description.startsWith("Contribute to ")) description = "";
+        return { description, image: metaContent(html, "og:image") };
+      } catch {
+        return null;
+      }
+    })();
+    repoMetaCache.set(repo, meta);
+  }
+  return meta;
+};
+
+site.process([".html"], async (pages) => {
+  for (const page of pages) {
+    const doc = page.document;
+    if (!doc) continue;
+    for (const p of Array.from(doc.querySelectorAll(".post-body p"))) {
+      const link = p.firstElementChild;
+      if (p.children.length !== 1 || link?.tagName !== "A") continue;
+      const href = link.getAttribute("href") ?? "";
+      if (p.textContent.trim() !== href || link.textContent.trim() !== href) continue;
+      const m = href.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/?$/);
+      if (!m) continue;
+      const [, owner, name] = m;
+      const meta = await fetchRepoMeta(`${owner}/${name}`);
+
+      const el = (tag: string, cls: string, text?: string) => {
+        const e = doc.createElement(tag);
+        if (cls) e.setAttribute("class", cls);
+        if (text) e.textContent = text;
+        return e;
+      };
+      const card = el("a", "link-card");
+      card.setAttribute("href", href);
+      card.setAttribute("target", "_blank");
+      card.setAttribute("rel", "noopener noreferrer");
+
+      const text = el("span", "link-card-text");
+      const title = el("span", "link-card-title", `${owner} / `);
+      title.appendChild(el("strong", "", name));
+      text.appendChild(title);
+      if (meta?.description) text.appendChild(el("span", "link-card-desc", meta.description));
+      const siteLine = el("span", "link-card-site");
+      siteLine.innerHTML = GITHUB_MARK;
+      siteLine.appendChild(doc.createTextNode("github.com"));
+      text.appendChild(siteLine);
+      card.appendChild(text);
+
+      const thumb = el("span", "link-card-thumb");
+      const img = doc.createElement("img");
+      img.setAttribute("src", meta?.image || `https://opengraph.githubassets.com/1/${owner}/${name}`);
+      img.setAttribute("alt", "");
+      img.setAttribute("loading", "lazy");
+      thumb.appendChild(img);
+      card.appendChild(thumb);
+
+      p.replaceWith(card);
+    }
+  }
+});
+
 // Post-process HTML
 site.process([".html"], (pages) => {
   // Collect all URLs to determine if a translated counterpart exists for each page
