@@ -2,7 +2,7 @@
 title: "I Started a Company!!"
 description: "I have restarted Simulacra Inc. This post covers what we want to hold on to in building a world where people and AI can stay close for good, and what we are building now."
 date: 2026-12-13
-tags: [Simulacra, 音声アシスタント, AIパートナー]
+tags: [Simulacra, 音声アシスタント, AI]
 author: 逆瀬川ちゃん
 lang: en
 ---
@@ -45,17 +45,23 @@ So in the services we launch from now on, we want to hold on to these three thin
 
 ### speech.cpp
 
+<https://github.com/nyosegawa/speech.cpp>
+
 I recently built [speech.cpp](https://github.com/nyosegawa/speech.cpp), a runtime for speech. Quite a lot of people use it (thank you as always for the bug reports!).
 
 It supports Mac / Linux / Windows and runs easily even without Python or CUDA. Many speech synthesis (TTS) models such as Qwen3-TTS and Irodori-TTS, and speech recognition (STT) models such as Qwen3-ASR and ReazonSpeech, run fast and light on it. It can also serve as an OpenAI-compatible server. I'm working hard so that people who want to build their own AI assistant, or software that uses speech recognition, don't get stuck on the speech side. See [the speech.cpp post](/en/posts/speech-cpp/) for details.
 
 ### irodori-cpu
 
+<https://github.com/nyosegawa/irodori-cpu>
+
 [irodori-cpu](https://github.com/nyosegawa/irodori-cpu) is an Irodori-TTS runtime made for Muse. It's a super light one that runs on Muse's VM.
 
 Simply put, I use Muse, wanted it to have a voice, and had installed speech.cpp, but I thought it would be great if it were blazing fast on Muse's VM, so I made this. On a 4-vCPU AMD EPYC with no GPU, Irodori-TTS v5-Small-MF makes 2.7 seconds of speech per second, about 7 times faster than speech.cpp on the CPU. It's a single binary, so if you use Muse, please give it a try!
 
 ### ASIST
+
+<https://github.com/nyosegawa/asist>
 
 Actually, I'm also quietly building a fully open source assistant. [ASIST](https://asist-agent.com/) is a voice assistant for the desktop that backchannels while you talk and answers with cards. It's still experimental, but I packed a lot of small details into it, so if you want to build a voice conversation assistant, the implementation should be a useful reference ([the ASIST post](/en/posts/asist-realtime-voice-assistant/)).
 

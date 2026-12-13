@@ -2,7 +2,7 @@
 title: "会社をつくりました！！"
 description: "株式会社Simulacraを再始動しました。ひととAIがずっと仲良くしていける世界をつくるために大事にしたいことと、いま作っているものを紹介します。"
 date: 2026-12-13
-tags: [Simulacra, 音声アシスタント, AIパートナー]
+tags: [Simulacra, 音声アシスタント, AI]
 author: 逆瀬川ちゃん
 ---
 
@@ -44,17 +44,23 @@ author: 逆瀬川ちゃん
 
 ### speech.cpp
 
+<https://github.com/nyosegawa/speech.cpp>
+
 さいきん、[speech.cpp](https://github.com/nyosegawa/speech.cpp)という音声系のランタイムを作りました。けっこう多くの人に使ってもらっています (バグ報告などいつもありがとうございます！)。
 
 Mac / Linux / Windowsに対応していて、PythonやCUDAがない環境でもサクッと動かせます。Qwen3-TTSやIrodori-TTSといった音声合成 (TTS)、Qwen3-ASRやReazonSpeechといった音声認識 (STT) のいろんなモデルが、速く・軽く動きます。OpenAI互換のサーバーとしても使えます。AIアシスタントを自分で作りたいひとや、音声認識をつかってソフトウェアをつくりたいひとが、音声まわりで困らないように頑張っています。くわしくは[speech.cppの記事](/posts/speech-cpp/)を見てください。
 
 ### irodori-cpu
 
+<https://github.com/nyosegawa/irodori-cpu>
+
 [irodori-cpu](https://github.com/nyosegawa/irodori-cpu)は、Muse向けのIrodori-TTSランタイムです。MuseのVM上で動く、めっちゃ軽いやつです。
 
 たんじゅんに、わたしがMuseを使っていて、声がほしいな〜と思ってspeech.cppを入れていたのですが、MuseのVMでもっと爆速になったら嬉しみが大きいよねと思ってつくりました。GPUのない4 vCPUのAMD EPYCで、Irodori-TTS v5-Small-MFが1秒あたり2.7秒分の音声を作ります。speech.cppをCPUで動かした場合の約7倍です。バイナリひとつで動くので、Museを使っているかたはぜひ！
 
 ### ASIST
+
+<https://github.com/nyosegawa/asist>
 
 じつは、完全にOSSのアシスタントもこっそり作っています。[ASIST](https://asist-agent.com/)はデスクトップ向けの音声対話アシスタントで、話しかけると相槌を打ち、答えをカードで返してくれます。試作的なものですが、けっこう細かいこだわりを詰め込んでいるので、音声対話系のアシスタントをつくりたいかたは実装が参考になると思います ([ASISTの記事](/posts/asist-realtime-voice-assistant/))。
 
