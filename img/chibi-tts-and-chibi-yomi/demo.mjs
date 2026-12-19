@@ -5,11 +5,11 @@
 // The npm package as jsDelivr serves it, file by file, so that its modules find their .wasm files beside them.
 const PACKAGE = "https://cdn.jsdelivr.net/npm/chibi-runtime@0.1.0";
 
-// The model files the package's catalog names, kept beside this file and so served by the page's own host. Left to
-// itself the package fetches them from Hugging Face, whose CDN answered a reader's browser with a CORS header the
-// browser refused: Hugging Face redirects to the CDN, the browser then sends "Origin: null", and the CDN named the
-// page's origin instead of "*". The package checks these copies against its catalog's sizes and SHA-256 as it does the
-// Hub's files.
+// The model files the package's catalog names, kept beside this file and so served by the page's own host, where no
+// CORS check applies. Left to itself the package fetches them from Hugging Face, which redirects to its CDN; the browser
+// then sends "Origin: null", and only "Access-Control-Allow-Origin: *" (which the CDN sends) or "null" passes. A reader's
+// browser extension rewrote that header to the page's origin, and the download failed. The package checks these copies
+// against its catalog's sizes and SHA-256 as it does the Hub's files.
 const MODELS = new URL("models", import.meta.url).href;
 
 const EXAMPLES = [
