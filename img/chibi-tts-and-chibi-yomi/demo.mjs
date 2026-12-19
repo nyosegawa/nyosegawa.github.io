@@ -2,9 +2,15 @@
 // the accents. It follows the TTS tab of chibi-runtime's own page (web/tts.mjs), and loads the npm package as a reader's
 // own page would.
 
-// The npm package as jsDelivr serves it, file by file, so that its modules find their .wasm files beside them. The
-// package fetches the model files from Hugging Face at the revisions its catalog names.
+// The npm package as jsDelivr serves it, file by file, so that its modules find their .wasm files beside them.
 const PACKAGE = "https://cdn.jsdelivr.net/npm/chibi-runtime@0.1.0";
+
+// The model files the package's catalog names, kept beside this file and so served by the page's own host. Left to
+// itself the package fetches them from Hugging Face, whose CDN answered a reader's browser with a CORS header the
+// browser refused: Hugging Face redirects to the CDN, the browser then sends "Origin: null", and the CDN named the
+// page's origin instead of "*". The package checks these copies against its catalog's sizes and SHA-256 as it does the
+// Hub's files.
+const MODELS = new URL("models", import.meta.url).href;
 
 const EXAMPLES = [
   "はじめまして、これはブラウザの中で動く、小さな音声合成のモデルです。",
@@ -160,8 +166,8 @@ function mount(root) {
       };
       // tts.mjs's load reports the voice model's bytes only, so the reader is loaded here, to report its own; load
       // awaits it with the voice model.
-      const reader = loadReader("chibi-yomi", { progress: progress(files.reader) });
-      const made = await load("chibi-tts", { reader, progress: progress(files.voice) });
+      const reader = loadReader("chibi-yomi", { base: MODELS, progress: progress(files.reader) });
+      const made = await load("chibi-tts", { base: MODELS, reader, progress: progress(files.voice) });
       loadMs = performance.now() - started;
       return made;
     })();
