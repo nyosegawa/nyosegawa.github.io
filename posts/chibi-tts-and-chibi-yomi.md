@@ -21,7 +21,7 @@ author: 逆瀬川ちゃん
 
 <link rel="stylesheet" href="/img/chibi-tts-and-chibi-yomi/demo.css?v=2">
 <div id="chibi-demo" class="chibi-demo"><p>このデモはJavaScriptで動きます。</p></div>
-<script type="module" src="/img/chibi-tts-and-chibi-yomi/demo.mjs?v=3"></script>
+<script type="module" src="/img/chibi-tts-and-chibi-yomi/demo.mjs?v=4"></script>
 
 最初の1回だけ約10 MBのモデルをダウンロードします。入力したテキストはどこにも送りません。このデモはnpmの[chibi-runtime](https://www.npmjs.com/package/chibi-runtime)をそのまま読み込んでいて、同じことを自分のページでするためのコードは「使ってみる」に書きました。
 

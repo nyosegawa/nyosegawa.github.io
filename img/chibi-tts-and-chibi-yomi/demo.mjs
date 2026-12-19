@@ -160,7 +160,9 @@ function mount(root) {
       const total = files.voice.size + files.reader.size;
       const megabytes = (bytes) => (bytes / 1e6).toFixed(1);
       const progress = (file) => (fraction) => {
-        file.got = fraction * file.size;
+        // The blog's host sends the files gzipped, with the compressed length: the fraction, counted in the bytes as they
+        // are unpacked, then ends a few percent above 1.
+        file.got = Math.min(1, fraction) * file.size;
         const got = files.voice.got + files.reader.got;
         meter(got < total ? "ダウンロードしています" : "モデルを読み込んでいます", got / total, `${megabytes(got)} / ${megabytes(total)} MB`);
       };
