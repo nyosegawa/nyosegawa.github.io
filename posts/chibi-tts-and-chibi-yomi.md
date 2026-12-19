@@ -37,6 +37,8 @@ author: 逆瀬川ちゃん
 
 ## 作ったもの
 
+<https://github.com/simulacra-inc/chibi-tts>
+
 chibi-ttsは日本語のテキストから24 kHzの音声を合成するモデルです。chibi-yomiはその前段でテキストの読みとアクセントを決めるモデルです。どちらもWebAssemblyとしてブラウザの中で動きます。入力したテキストはサーバーに送りません。
 
 | | chibi-yomi | chibi-tts |
@@ -67,6 +69,8 @@ chibi-ttsは日本語のテキストから24 kHzの音声を合成するモデ�
 ### Webページに組み込む
 
 自分のページで使うときはnpmの[chibi-runtime](https://www.npmjs.com/package/chibi-runtime)をインストールします。
+
+<https://github.com/simulacra-inc/chibi-runtime>
 
 ```sh
 npm install chibi-runtime
