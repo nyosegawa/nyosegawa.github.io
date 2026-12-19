@@ -23,6 +23,17 @@ const TEMPLATE = `
     <div class="cd-phonemes"></div>
   </div>
   <div class="cd-strip">
+    <div class="cd-idle" aria-hidden="true">
+      <span class="cd-idle-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg></span>
+      <span class="cd-idle-wave"></span>
+    </div>
+    <div class="cd-loading" hidden>
+      <span class="cd-spinner" aria-hidden="true"></span>
+      <div class="cd-loading-body">
+        <div class="cd-loading-line"><span class="cd-loading-label"></span><span class="cd-loading-count"></span></div>
+        <div class="cd-bar" role="progressbar" aria-label="モデルの読み込み" aria-valuemin="0" aria-valuemax="100"><div class="cd-bar-fill"></div></div>
+      </div>
+    </div>
     <div class="cd-clip" hidden>
       <button class="cd-icon cd-play" type="button" name="play" aria-label="再生する" title="再生する">
         <svg class="cd-when-paused" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>
@@ -115,13 +126,42 @@ function mount(root) {
     }));
   };
 
-  /** The Speaker, loaded on the first press: the package, its WebAssembly module and the two model files. */
+  /** Which of the three rows above the numbers shows: "idle" before the first clip, "loading", or the "clip". */
+  const stage = (name) => {
+    for (const row of ["idle", "loading", "clip"]) $(`.cd-${row}`).hidden = row !== name;
+  };
+
+  /** The loading row: what is happening, how much has arrived, and the bar; `fraction` null while that is unknown. */
+  const meter = (label, fraction = null, count = "") => {
+    $(".cd-loading-label").textContent = label;
+    $(".cd-loading-count").textContent = count;
+    $(".cd-loading").classList.toggle("cd-unknown", fraction === null);
+    $(".cd-bar-fill").style.width = fraction === null ? "" : `${(100 * fraction).toFixed(1)}%`;
+    if (fraction === null) $(".cd-bar").removeAttribute("aria-valuenow");
+    else $(".cd-bar").setAttribute("aria-valuenow", String(Math.round(100 * fraction)));
+  };
+
+  /** The Speaker, loaded on the first press: the package, its WebAssembly modules and the two model files. */
   const loaded = () => {
     loading ??= (async () => {
       const started = performance.now();
-      say("モデルを読み込んでいます (約10 MB)");
-      const { load } = await import(`${PACKAGE}/js/tts.mjs`);
-      const made = await load("chibi-tts");
+      meter("モデルを読み込んでいます");
+      const [{ load }, { load: loadReader }, { resolve }] = await Promise.all(
+        ["tts", "yomi", "index"].map((module) => import(`${PACKAGE}/js/${module}.mjs`)));
+      // The two model files download at once; the bar shows the bytes of both. A file kept from an earlier visit
+      // reports nothing, and the bar then stays as it started.
+      const files = { voice: { size: resolve("chibi-tts").file.size, got: 0 }, reader: { size: resolve("chibi-yomi").file.size, got: 0 } };
+      const total = files.voice.size + files.reader.size;
+      const megabytes = (bytes) => (bytes / 1e6).toFixed(1);
+      const progress = (file) => (fraction) => {
+        file.got = fraction * file.size;
+        const got = files.voice.got + files.reader.got;
+        meter(got < total ? "ダウンロードしています" : "モデルを読み込んでいます", got / total, `${megabytes(got)} / ${megabytes(total)} MB`);
+      };
+      // tts.mjs's load reports the voice model's bytes only, so the reader is loaded here, to report its own; load
+      // awaits it with the voice model.
+      const reader = loadReader("chibi-yomi", { progress: progress(files.reader) });
+      const made = await load("chibi-tts", { reader, progress: progress(files.voice) });
       loadMs = performance.now() - started;
       return made;
     })();
@@ -139,10 +179,15 @@ function mount(root) {
     }
     busy = true;
     speakButton.disabled = true;
+    speakButton.classList.add("cd-busy");
+    say("");
     try {
-      speaker ??= await loaded();
-      say("合成しています");
-      // The synthesis runs on this thread, so the status is painted before it starts.
+      if (!speaker) {
+        stage("loading");
+        speaker = await loaded();
+        meter("合成しています", 1);
+      }
+      // The synthesis runs on this thread, so the page is painted before it starts.
       await new Promise((resolve) => setTimeout(resolve, 30));
       const started = performance.now();
       const result = speaker.speak(sentence, { voice, speed: Number(speed.value) });
@@ -150,7 +195,7 @@ function mount(root) {
       URL.revokeObjectURL(audio.src);
       audio.src = URL.createObjectURL(wave(result.audio, result.sampleRate));
       $("[data-name=download]").href = audio.src;
-      $(".cd-clip").hidden = false;
+      stage("clip");
       drawWave($(".cd-wave"), result.audio);
       $(".cd-phonemes").replaceChildren(...result.phonemes.map(({ sentence: read, text: phones }) => {
         const item = document.createElement("div");
@@ -158,15 +203,16 @@ function mount(root) {
                     Object.assign(document.createElement("div"), { className: "cd-phones", textContent: phones }));
         return item;
       }));
-      say("");
       show();
       // A browser may refuse to play where the load took longer than it counts the press for; the play button then starts it.
       audio.play().catch(() => {});
     } catch (error) {
-      say(`合成できませんでした: ${error?.message ?? error}`, true);
+      stage(last ? "clip" : "idle");
+      say(`${speaker ? "合成" : "モデルの読み込みが"}できませんでした: ${error?.message ?? error}`, true);
     } finally {
       busy = false;
       speakButton.disabled = false;
+      speakButton.classList.remove("cd-busy");
     }
   };
 
