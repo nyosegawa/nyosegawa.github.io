@@ -27,7 +27,7 @@ author: 逆瀬川ちゃん
 
 ## 背景
 
-[アニミュ](https://animyu.app/)というアプリを作っています。AIパートナーとチャットや通話で話しながら、予定の管理や調べものを任せられるアプリです。chibi-ttsはこのアニミュのデモで使いたくて作りました。
+[animyu (アニミュ)](https://animyu.app/) というアプリを作っています（いま事前登録期間中なので、よかったら登録してもらえるとうれしいです！）。AIパートナーとチャットや通話で話しながら、予定の管理や調べものを任せられるアプリです。chibi-ttsはこのアニミュのデモで使いたくて作りました。
 
 <div><a class="link-card" href="https://animyu.app/demo/" target="_blank" rel="noopener noreferrer"><span class="link-card-text"><span class="link-card-title"><strong>アニミュのデモ</strong></span><span class="link-card-desc">キャラクターと声で話せます。「この端末で」を選ぶと、聞く、考える、話すのすべてがブラウザの中で動きます。</span><span class="link-card-site"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Zm5.9 7.25h-2.42a12.6 12.6 0 0 0-.9-4.36 6.52 6.52 0 0 1 3.32 4.36ZM8 1.6c.5.6 1.7 2.4 1.97 5.65H6.03C6.3 4 7.5 2.2 8 1.6ZM1.5 8.75h2.42c.08 1.6.4 3.1.9 4.36A6.52 6.52 0 0 1 1.5 8.75Zm2.42-1.5H1.5a6.52 6.52 0 0 1 3.32-4.36c-.5 1.26-.82 2.76-.9 4.36ZM8 14.4c-.5-.6-1.7-2.4-1.97-5.65h3.94C9.7 12 8.5 13.8 8 14.4Zm2.58-1.29c.5-1.26.82-2.76.9-4.36h2.42a6.52 6.52 0 0 1-3.32 4.36Z"/></svg>animyu.app</span></span><span class="link-card-thumb"><img src="https://animyu.app/front/card.jpg" alt="" loading="lazy"></span></a></div>
 
