@@ -2,15 +2,9 @@
 // the accents. It follows the TTS tab of chibi-runtime's own page (web/tts.mjs), and loads the npm package as a reader's
 // own page would.
 
-// The npm package as jsDelivr serves it, file by file, so that its modules find their .wasm files beside them.
+// The npm package as jsDelivr serves it, file by file, so that its modules find their .wasm files beside them. The
+// package fetches the model files from Hugging Face at the revisions its catalog names.
 const PACKAGE = "https://cdn.jsdelivr.net/npm/chibi-runtime@0.1.0";
-
-// The model files the package's catalog names, kept beside this file and so served by the page's own host, where no
-// CORS check applies. Left to itself the package fetches them from Hugging Face, which redirects to its CDN; the browser
-// then sends "Origin: null", and only "Access-Control-Allow-Origin: *" (which the CDN sends) or "null" passes. A reader's
-// browser extension rewrote that header to the page's origin, and the download failed. The package checks these copies
-// against its catalog's sizes and SHA-256 as it does the Hub's files.
-const MODELS = new URL("models", import.meta.url).href;
 
 const EXAMPLES = [
   "はじめまして、これはブラウザの中で動く、小さな音声合成のモデルです。",
@@ -160,16 +154,14 @@ function mount(root) {
       const total = files.voice.size + files.reader.size;
       const megabytes = (bytes) => (bytes / 1e6).toFixed(1);
       const progress = (file) => (fraction) => {
-        // The blog's host sends the files gzipped, with the compressed length: the fraction, counted in the bytes as they
-        // are unpacked, then ends a few percent above 1.
-        file.got = Math.min(1, fraction) * file.size;
+        file.got = fraction * file.size;
         const got = files.voice.got + files.reader.got;
         meter(got < total ? "ダウンロードしています" : "モデルを読み込んでいます", got / total, `${megabytes(got)} / ${megabytes(total)} MB`);
       };
       // tts.mjs's load reports the voice model's bytes only, so the reader is loaded here, to report its own; load
       // awaits it with the voice model.
-      const reader = loadReader("chibi-yomi", { base: MODELS, progress: progress(files.reader) });
-      const made = await load("chibi-tts", { base: MODELS, reader, progress: progress(files.voice) });
+      const reader = loadReader("chibi-yomi", { progress: progress(files.reader) });
+      const made = await load("chibi-tts", { reader, progress: progress(files.voice) });
       loadMs = performance.now() - started;
       return made;
     })();
