@@ -22,7 +22,7 @@ author: 逆瀬川ちゃん
 <link rel="stylesheet" href="/img/chibi-tts-and-chibi-yomi/demo.css?v=2">
 <link rel="stylesheet" href="/img/chibi-asr/demo.css?v=1">
 <div id="chibi-demo" class="chibi-demo"><p>このデモはJavaScriptで動きます。</p></div>
-<script type="module" src="/img/chibi-asr/demo.mjs?v=3"></script>
+<script type="module" src="/img/chibi-asr/demo.mjs?v=4"></script>
 
 話している間は途中のテキストが薄い色で出て、言葉が途切れるたびにそこまでの発話が確定したテキストに変わります。「止める」を押すと読みも表示します。マイクを使いたくないときは「サンプルの音声で試す」を押すと、chibi-ttsで合成した音声を認識します。
 

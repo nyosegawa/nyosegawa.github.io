@@ -8,6 +8,8 @@ const RATE = 16000;
 const CHUNK = 1024;
 // How long the microphone stays open after "止める" is pressed.
 const TAIL_MS = 400;
+// How long a press waits to hear that the microphone is refused before it starts to fetch the model.
+const REFUSAL_MS = 300;
 // Changed with demo.worker.mjs and mic.worklet.js, so that a browser does not pair this file with older copies of them.
 const VERSION = 3;
 
@@ -243,8 +245,13 @@ function mount(root) {
 
   const failed = (what, error) => {
     stage(last ? "clip" : "idle");
-    say(`${what}: ${error?.message ?? error}`, true);
+    say(error?.whole ? error.message : `${what}: ${error?.message ?? error}`, true);
   };
+
+  /** What to tell a reader whose microphone the page did not get. */
+  const refusal = (error) => Object.assign(new Error(
+    "マイクを使えませんでした。Xなどのアプリの中で開いているときは、SafariやChromeで開き直してください。" +
+    `ブラウザで開いているときは、このページにマイクを許可してください。「サンプルの音声で試す」はマイクなしで使えます (${error.message})`), { whole: true });
 
   const closeMic = () => {
     mic?.stream.getTracks().forEach((track) => track.stop());
@@ -286,14 +293,18 @@ function mount(root) {
     const context = new AudioContext({ sampleRate: RATE });
     let stream = null;
     try {
-      if (!worker) stage("loading");
       const asking = navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-      asking.catch(() => {});
+      // An app's own browser refuses the microphone at once, without asking (X's on an iPhone, 2026-12-21). The model
+      // is fetched only once that has not happened, so that a reader there does not wait for 30 MB to be told so.
+      const refused = asking.then(() => null, (error) => error);
+      const early = await Promise.race([refused, new Promise((resolve) => setTimeout(resolve, REFUSAL_MS, null))]);
+      if (early) throw refusal(early);
+      if (!worker) stage("loading");
       await loaded();
       try {
         stream = await asking;
-      } catch (error) {
-        throw new Error(`マイクを使えませんでした。ブラウザの許可を確かめてください (${error.message})`);
+      } catch (late) {
+        throw refusal(late);
       }
       await context.audioWorklet.addModule(new URL(`mic.worklet.js?v=${VERSION}`, import.meta.url));
       const node = new AudioWorkletNode(context, "mic");
