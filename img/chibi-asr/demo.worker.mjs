@@ -1,34 +1,23 @@
 // chibi-asr in a worker, for the demo in the chibi-asr post. It loads the npm package as a reader's own page would.
 // In: {type: "load"}, {type: "port", port} (the microphone's 16 kHz samples), {type: "start"}, {type: "stop"},
-// {type: "audio", samples} (a whole clip at 16 kHz). Out: progress, loaded, level, partial, full, final, error.
+// {type: "audio", samples} (a whole clip at 16 kHz). Out: progress, loaded, partial, full, final, error.
 
-// The npm package as jsDelivr serves it, file by file, so that its modules find their .wasm files beside them. The
-// package fetches the model file from Hugging Face at the revision its catalog names.
-import { load } from "https://cdn.jsdelivr.net/npm/chibi-runtime@0.3.0/js/asr.mjs";
-import { resolve } from "https://cdn.jsdelivr.net/npm/chibi-runtime@0.3.0/js/index.mjs";
+// The npm package, file by file, so that its modules find their .wasm files beside them. The package fetches the model
+// file from Hugging Face at the revision its catalog names.
+import { load } from "https://cdn.jsdelivr.net/npm/chibi-runtime@0.4.0/js/asr.mjs";
+import { resolve } from "https://cdn.jsdelivr.net/npm/chibi-runtime@0.4.0/js/index.mjs";
 
 const RATE = 16000;
-// A caption is written every 0.64 s of speech, which is the chunk the model was trained to read while streaming.
-const PARTIAL_EVERY = 0.64 * RATE;
-// How far the samples handled may lag the clock before a caption is skipped.
-const LATE = 0.25;
-const LONGEST = 20 * RATE;
+const LONGEST = 60 * RATE;
 
 let recognizer = null;
-let parts = null;
-let length = 0;
-let sincePartial = 0;
-let startedAt = 0;
+// The recording being heard: the Listener, every sample for the play button, and what the utterances so far gave.
+let hearing = null;
 
-function int16(chunks, total) {
-  const out = new Int16Array(total);
-  let at = 0;
-  for (const chunk of chunks) {
-    for (let i = 0; i < chunk.length; i++) out[at + i] = Math.max(-32768, Math.min(32767, Math.round(chunk[i] * 32767)));
-    at += chunk.length;
-  }
-  return out;
-}
+const int16 = (samples) => Int16Array.from(samples, (v) => Math.max(-32768, Math.min(32767, Math.round(v * 32767))));
+
+/** The texts of the utterances as one line: a space where one does not end in punctuation. */
+const joined = (texts) => texts.reduce((all, text) => (all && !/[。！？!?]$/u.test(all) ? `${all} ${text}` : all + text), "");
 
 async function loadModel() {
   const started = performance.now();
@@ -39,46 +28,62 @@ async function loadModel() {
   postMessage({ type: "loaded", ms: performance.now() - started });
 }
 
+/** A whole clip as one utterance. */
 function recognize(samples) {
   const started = performance.now();
   const result = JSON.parse(recognizer.recognize(samples));
+  const seconds = samples.length / RATE;
   postMessage({ type: "final", text: result.sel || result.ctc || "", kana: result.kana || "", ms: performance.now() - started,
-                seconds: samples.length / RATE, samples }, [samples.buffer]);
+                seconds, heard: seconds, samples }, [samples.buffer]);
 }
 
-function stop() {
-  const clip = int16(parts ?? [], length);
-  parts = null;
-  if (clip.length > 0) recognize(clip);
-  else postMessage({ type: "final", text: "", kana: "", ms: 0, seconds: 0, samples: clip }, [clip.buffer]);
+/** What the listener gave for a stretch of the recording: the utterances that ended in it, and the caption. */
+function take({ utterances, partial }) {
+  for (const utterance of utterances) {
+    hearing.texts.push(utterance.text);
+    hearing.kanas.push(utterance.kana);
+    hearing.ms += utterance.ms;
+    hearing.heard += utterance.end - utterance.start;
+  }
+  if (utterances.length === 0 && partial === hearing.partial) return;
+  hearing.partial = partial;
+  postMessage({ type: "partial", said: joined(hearing.texts), text: partial });
+}
+
+function start() {
+  // The listener ends an utterance where the speaker pauses, and gives its final text there.
+  hearing = { listener: recognizer.listen(), samples: [], received: 0, texts: [], kanas: [], ms: 0, heard: 0, partial: "" };
 }
 
 function feed(samples) {
-  if (!parts) return;
-  if (length === 0) startedAt = performance.now() - (samples.length / RATE) * 1000;
-  parts.push(samples);
-  length += samples.length;
-  sincePartial += samples.length;
-  let peak = 0;
-  for (const v of samples) peak = Math.max(peak, Math.abs(v));
-  postMessage({ type: "level", peak, seconds: length / RATE });
-  if (length >= LONGEST) {
-    postMessage({ type: "full" });
-    return;
+  if (!hearing) return;
+  const pcm = int16(samples);
+  hearing.samples.push(pcm);
+  hearing.received += pcm.length;
+  take(JSON.parse(hearing.listener.push(pcm)));
+  if (hearing.received >= LONGEST) postMessage({ type: "full" });
+}
+
+function stop() {
+  if (!hearing) return;
+  take(JSON.parse(hearing.listener.finish()));
+  hearing.listener.free();
+  const samples = new Int16Array(hearing.received);
+  let at = 0;
+  for (const pcm of hearing.samples) {
+    samples.set(pcm, at);
+    at += pcm.length;
   }
-  if (sincePartial < PARTIAL_EVERY) return;
-  // A caption is written over the whole recording so far, so it takes longer as the recording grows. On a slow device
-  // the samples would then queue without end; a caption waits while the samples handled lag the clock.
-  if ((performance.now() - startedAt) / 1000 - length / RATE > LATE) return;
-  sincePartial = 0;
-  postMessage({ type: "partial", text: JSON.parse(recognizer.stream(int16(parts, length))).ctc || "" });
+  postMessage({ type: "final", text: joined(hearing.texts), kana: hearing.kanas.join(" "), ms: hearing.ms, seconds: hearing.received / RATE,
+                heard: hearing.heard, samples }, [samples.buffer]);
+  hearing = null;
 }
 
 onmessage = async ({ data }) => {
   try {
     if (data.type === "load") await loadModel();
     else if (data.type === "port") data.port.onmessage = ({ data: samples }) => feed(samples);
-    else if (data.type === "start") [parts, length, sincePartial] = [[], 0, 0];
+    else if (data.type === "start") start();
     else if (data.type === "stop") stop();
     else if (data.type === "audio") recognize(data.samples);
   } catch (error) {

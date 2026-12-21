@@ -1,9 +1,15 @@
 // The demo in the chibi-asr post: the microphone, or a sample clip, written down in the page by chibi-asr. It follows the
 // ASR tab of chibi-runtime's own page (web/asr.mjs): while recording, the streaming CTC shows the utterance so far, and
-// at the end recognize gives the rescored text and its reading. The model runs in demo.worker.mjs.
+// where the speaker pauses recognize gives its rescored text and its reading. The model runs in demo.worker.mjs.
 
 const SAMPLE = new URL("sample.wav", import.meta.url).href;
 const RATE = 16000;
+// The samples in one message from mic.worklet.js.
+const CHUNK = 1024;
+// How long the microphone stays open after "止める" is pressed.
+const TAIL_MS = 400;
+// Changed with demo.worker.mjs and mic.worklet.js, so that a browser does not pair this file with older copies of them.
+const VERSION = 3;
 
 const MIC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg>`;
 
@@ -132,7 +138,8 @@ function mount(root) {
     const rows = [
       ["読み込み", loadMs === null ? "–" : milliseconds(loadMs)],
       ["認識", last ? milliseconds(last.ms) : "–"],
-      ["RTFx", last ? `${Math.round(last.seconds * 1000 / last.ms)}` : "–", true],
+      // Over the audio that was read: the quiet between utterances is not.
+      ["RTFx", last && last.ms > 0 ? `${Math.round(last.heard * 1000 / last.ms)}` : "–", true],
       ["音声", last ? `${last.seconds.toFixed(1)} 秒` : "–"],
     ];
     $(".cd-metrics").replaceChildren(...rows.map(([name, value, key]) => {
@@ -167,13 +174,9 @@ function mount(root) {
   };
 
   const answer = ({ data }) => {
-    if (data.type === "level") {
-      levels.push(data.peak);
-      drawBars($(".cd-level"), levels, true);
-      $(".cd-seconds").textContent = `${data.seconds.toFixed(1)} 秒`;
-    } else if (data.type === "partial") {
-      // A caption ends in 。 only because the audio stops there for now.
-      if (mic) heard("", data.text.replace(/[。、！？!?]+$/u, ""));
+    if (data.type === "partial") {
+      // `said` is the utterances that have ended. A caption ends in 。 only because the audio stops there for now.
+      if (mic) heard(data.said, data.text.replace(/[。、！？!?]+$/u, ""));
     } else if (data.type === "full") {
       if (mic) stopMic();
     } else if (data.type === "final") {
@@ -188,7 +191,7 @@ function mount(root) {
     loading ??= new Promise((resolve, reject) => {
       const megabytes = (bytes) => (bytes / 1e6).toFixed(1);
       meter("モデルを読み込んでいます");
-      worker = new Worker(new URL("demo.worker.mjs", import.meta.url), { type: "module" });
+      worker = new Worker(new URL(`demo.worker.mjs?v=${VERSION}`, import.meta.url), { type: "module" });
       const starting = ({ data }) => {
         if (data.type === "progress") {
           meter(data.fraction < 1 ? "ダウンロードしています" : "モデルを読み込んでいます", data.fraction,
@@ -221,7 +224,7 @@ function mount(root) {
   }).finally(() => { finished = null; });
 
   const settle = (result, samples) => {
-    last = { ms: result.ms, seconds: result.seconds };
+    last = { ms: result.ms, seconds: result.seconds, heard: result.heard };
     heard(result.text || "(聞き取れませんでした)", "", result.kana);
     URL.revokeObjectURL(audio.src);
     audio.src = URL.createObjectURL(wave(samples, RATE));
@@ -250,11 +253,15 @@ function mount(root) {
   };
 
   async function stopMic() {
-    closeMic();
+    if (mic.stopping) return;
+    mic.stopping = true;
     recordButton.disabled = true;
     recordButton.classList.remove("cd-recording");
     recordButton.classList.add("cd-busy");
     recordButton.textContent = "認識しています";
+    // The end of the last word is still on its way from the microphone when the button is pressed.
+    await new Promise((resolve) => setTimeout(resolve, TAIL_MS));
+    closeMic();
     try {
       const result = await written(() => worker.postMessage({ type: "stop" }));
       if (result.samples.length) settle(result, result.samples);
@@ -288,8 +295,13 @@ function mount(root) {
       } catch (error) {
         throw new Error(`マイクを使えませんでした。ブラウザの許可を確かめてください (${error.message})`);
       }
-      await context.audioWorklet.addModule(new URL("mic.worklet.js", import.meta.url));
+      await context.audioWorklet.addModule(new URL(`mic.worklet.js?v=${VERSION}`, import.meta.url));
       const node = new AudioWorkletNode(context, "mic");
+      node.port.onmessage = ({ data }) => {
+        levels.push(data.peak);
+        drawBars($(".cd-level"), levels, true);
+        $(".cd-seconds").textContent = `${(levels.length * CHUNK / RATE).toFixed(1)} 秒`;
+      };
       const pipe = new MessageChannel();
       node.port.postMessage({ port: pipe.port1 }, [pipe.port1]);
       worker.postMessage({ type: "port", port: pipe.port2 }, [pipe.port2]);
@@ -309,7 +321,7 @@ function mount(root) {
       recordButton.classList.remove("cd-busy");
       recordButton.classList.add("cd-recording");
       recordButton.textContent = "止める";
-      say("話してください。20秒で自動的に止まります");
+      say("話してください。60秒で自動的に止まります");
     } catch (error) {
       stream?.getTracks().forEach((track) => track.stop());
       context.close();

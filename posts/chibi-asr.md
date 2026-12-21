@@ -22,9 +22,9 @@ author: 逆瀬川ちゃん
 <link rel="stylesheet" href="/img/chibi-tts-and-chibi-yomi/demo.css?v=2">
 <link rel="stylesheet" href="/img/chibi-asr/demo.css?v=1">
 <div id="chibi-demo" class="chibi-demo"><p>このデモはJavaScriptで動きます。</p></div>
-<script type="module" src="/img/chibi-asr/demo.mjs?v=1"></script>
+<script type="module" src="/img/chibi-asr/demo.mjs?v=3"></script>
 
-話している間は途中のテキストが薄い色で出て、「止める」を押すと確定したテキストと読みに変わります。マイクを使いたくないときは「サンプルの音声で試す」を押すと、chibi-ttsで合成した音声を認識します。
+話している間は途中のテキストが薄い色で出て、言葉が途切れるたびにそこまでの発話が確定したテキストに変わります。「止める」を押すと読みも表示します。マイクを使いたくないときは「サンプルの音声で試す」を押すと、chibi-ttsで合成した音声を認識します。
 
 最初の1回だけ30 MBのモデルをダウンロードします。音声はどこにも送りません。このデモはnpmの[chibi-runtime](https://www.npmjs.com/package/chibi-runtime)をそのまま読み込んでいて、同じことを自分のページでするためのコードは「使ってみる」に書きました。
 
@@ -92,12 +92,21 @@ const result = JSON.parse(recognizer.recognize(samples));    // samples: 16 kHz�
 console.log(result.sel, result.kana);                        // 表示テキストと読み
 ```
 
-話している途中のテキストがほしいときは、そこまでの音声を`stream`に渡します。
+マイクの音声を認識するときは`listen`を使います。音声を届いた順に渡すと、話している途中のテキストを返します。言葉が0.6秒途切れるとそこで発話を区切り、その発話の確定したテキストを返します。
 
 ```js
-const partial = JSON.parse(recognizer.stream(samples));
-console.log(partial.ctc);                                    // 途中の表示テキスト
+const listener = recognizer.listen();
+
+// マイクから音声が届くたびに呼びます。samplesは16 kHzのInt16Arrayで、長さは自由です
+const { utterances, partial } = JSON.parse(listener.push(samples));
+for (const u of utterances) console.log(u.text, u.kana);     // ここまでに確定した発話の表示テキストと読み
+console.log(partial);                                        // 話している途中の発話のテキスト
+
+// 録音を止めたら呼びます。話している途中だった発話がここで確定します
+const rest = JSON.parse(listener.finish()).utterances;
 ```
+
+発話を区切るのに別のモデルは使いません。音量で判定しています。
 
 `load`はモデルのファイルをHugging Faceからダウンロードしてブラウザのキャッシュに保存します。2回目からはダウンロードが発生しません。ページが固まらないようにWeb Workerの中で動かすのがおすすめです。
 
@@ -207,7 +216,7 @@ Whisper large-v3 (7.0%) やreazonspeech-k2-v2 (7.4%) とは5ポイントほど�
 | 速度 (relaxed SIMDなし) | RTFx 20.6 |
 | WebAssemblyのメモリ | 61.3 MB |
 | モデルのファイル (int8) | 30.0 MB |
-| WebAssemblyのモジュール | 286 KB |
+| WebAssemblyのモジュール | 302 KB |
 
 Apple M5のChromeを1スレッドで動かし、JSUTの500文を認識した値です。時間には前後0.5秒ずつの無音を読む分も入っています。RTFx 29.7なら、5秒の発話を0.2秒弱で認識できます。
 
@@ -219,6 +228,8 @@ int4の重み (18.0 MB) もあります。開発中にJSUTの500文で比較し�
 - 英単語はアルファベットではなくカタカナで書くことが多いです。試した文ではpushがプッシュ、Zoomがズームになりました
 - 15億パラメータのWhisper large-v3とは文字誤り率で5ポイントほどの差があります
 - 発話の部分だけを切り出した音声では何も出力しないことがあります。TEDxJP-10Kでは9,200発話のうち819発話で空の出力になりました。`recognize`が前後に無音を追加するのはこのためです
+- 言い終わる前に音声が切れると、`recognize`は最後の文を出力しないことがあります。chibi-ttsで合成した、2つの文が続く7.0秒の音声で、最後の0.4秒を切ると2つ目の文がまるごと出力されませんでした
+- 学習に使った音声は20秒以下です。長い録音は`listen`で発話ごとに区切ってください。`listen`は発話が10秒を超えると0.2秒の途切れで区切り、15秒に達するとそこで区切ります
 - とても小さい音 (RMSが−40 dBFS未満) では誤りが増えます。音量をそろえてから渡してください
 - スマートフォンでは、話している途中のテキストがマイクに追いつかないことがありました。アニミュのデモでは話し終えたあとの認識だけを使っています
 
