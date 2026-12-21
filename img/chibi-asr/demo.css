@@ -1,0 +1,30 @@
+/* What the chibi-asr post's demo adds to the chibi-tts post's stylesheet (/img/chibi-tts-and-chibi-yomi/demo.css), which
+   it loads first: the text that was heard, and the row shown while the microphone records. */
+.chibi-demo .cd-heard { min-height: 8.4em; padding: 22px 24px 12px; }
+.chibi-demo .cd-heard p { margin: 0; }
+.chibi-demo .cd-heard-text { font-size: 18px; line-height: 1.9; overflow-wrap: anywhere; }
+.chibi-demo .cd-placeholder { color: var(--cd-faint); }
+/* A caption written while the speaker talks may still change. */
+.chibi-demo .cd-saying { color: var(--cd-muted); }
+.chibi-demo .cd-heard-kana { margin-top: 4px; font-size: 13px; line-height: 1.7; color: var(--cd-muted); overflow-wrap: anywhere; }
+
+.chibi-demo .cd-idle-play svg { width: 18px; height: 18px; }
+
+.chibi-demo .cd-live { display: flex; align-items: center; gap: 12px; width: 100%; height: 40px; animation: cd-appear 0.25s ease-out; }
+.chibi-demo .cd-rec { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 999px; background: color-mix(in srgb, var(--cd-stop) 12%, transparent); }
+.chibi-demo .cd-rec::before { content: ""; width: 12px; height: 12px; border-radius: 999px; background: var(--cd-stop); animation: cd-pulse 1.2s ease-in-out infinite; }
+.chibi-demo .cd-level { flex: 1; min-width: 0; height: 40px; color: var(--cd-stop); }
+.chibi-demo .cd-seconds { flex: none; min-width: 4.2em; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--cd-muted); }
+@keyframes cd-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .chibi-demo .cd-live, .chibi-demo .cd-rec::before { animation: none; }
+}
+
+.chibi-demo .cd-primary.cd-recording { background: var(--cd-stop); color: #ffffff; }
+.chibi-demo .cd-toggle:disabled { opacity: 0.5; cursor: default; }
+
+@media (max-width: 639px) {
+  .chibi-demo .cd-heard { padding: 18px 18px 10px; }
+  .chibi-demo .cd-heard-text { font-size: 17px; }
+  .chibi-demo .cd-controls .cd-toggle { align-self: auto; }
+}
