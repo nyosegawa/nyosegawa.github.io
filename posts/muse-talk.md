@@ -15,7 +15,7 @@ author: 逆瀬川ちゃん
 
 ## 作ったもの
 
-<https://github.com/nyosegawa/muse-talk>
+<https://github.com/nyosegawa/muse-talk/blob/main/README.ja.md>
 
 <video controls playsinline preload="metadata" poster="/img/muse-talk/poster.jpg" src="/img/muse-talk/muse-talk.mp4" style="width: 100%; border-radius: 12px;"></video>
 
@@ -180,7 +180,7 @@ muse-talkはスペースの中だけで完結させましたが、Museと声で�
 
 ## References
 
-- [nyosegawa/muse-talk](https://github.com/nyosegawa/muse-talk)
+- [nyosegawa/muse-talk](https://github.com/nyosegawa/muse-talk/blob/main/README.ja.md)
 - 使っているもの
     - [nyosegawa/irodori-cpu](https://github.com/nyosegawa/irodori-cpu)
     - [simulacra-inc/chibi-asr](https://github.com/simulacra-inc/chibi-asr)
