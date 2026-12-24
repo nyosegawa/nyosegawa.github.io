@@ -16,7 +16,7 @@ Today I'd like to write about the time I asked the Japan Meteorological Agency (
 
 ## Weather forecasts and licenses in Japan
 
-On December 23, Kyodo News reported that [JMA had pointed out to Apple that its weather forecast service was suspected of violating the Meteorological Service Act](https://news.yahoo.co.jp/articles/fcb7444803691c485bc561479c3552619492bca7) (in Japanese). The report is based on people familiar with the matter, and says Apple is expected to obtain a license soon. It does not say which display or which processing was the problem.
+On December 24, JMA announced that [an Apple affiliate had obtained a license to provide weather forecasts in Japan](https://www.47news.jp/15427310.html) (in Japanese). According to Kyodo News, JMA had pointed out that the forecast service Apple offers in its apps and elsewhere amounted to forecasting without a license. The report does not say which display or which processing was the problem.
 
 In Japan, anyone other than JMA who provides weather forecasts as an ongoing service needs a license from the agency's Director-General. This is set by the Meteorological Service Act, and it applies to free services too.
 
@@ -184,7 +184,7 @@ Animyu is open for pre-registration. If you're interested, please sign up at [an
     - [About the JMA website (terms of use)](https://www.jma.go.jp/jma/kishou/info/coment.html)
     - [How the Act applies to foreign companies that provide forecasts (PDF)](https://www.jma.go.jp/jma/kishou/minkan/tekiyou.pdf)
 - News
-    - [アップル天気予報、無許可か　気象庁指摘で近く取得へ (Kyodo News, in Japanese)](https://news.yahoo.co.jp/articles/fcb7444803691c485bc561479c3552619492bca7)
+    - [米アップル系列会社、気象予報許可を取得 (Kyodo News, in Japanese)](https://www.47news.jp/15427310.html)
 - Weather API
     - [Weather API policies (Google Maps Platform)](https://developers.google.com/maps/documentation/weather/policies)
 - Another company's inquiry

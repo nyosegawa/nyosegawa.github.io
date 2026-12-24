@@ -15,7 +15,7 @@ author: 逆瀬川ちゃん
 
 ## 天気予報と予報業務の許可
 
-12月23日に[Appleの天気予報サービスについて気象庁が気象業務法違反の疑いを指摘していた](https://news.yahoo.co.jp/articles/fcb7444803691c485bc561479c3552619492bca7)と共同通信が報じました。関係者への取材によるものでAppleは近く許可を取得する見込みだそうです。どの表示や処理が問題とされたのかは報道からはわかりません。
+12月24日に気象庁が[Appleの系列会社が予報業務の許可を取得した](https://www.47news.jp/15427310.html)と発表しました。共同通信によると、アプリなどで提供している天気予報サービスが無許可での予報業務に当たると気象庁が指摘していたそうです。どの表示や処理が問題とされたのかは報道からはわかりません。
 
 日本では気象庁以外の人が天気の予報を業務として行うには気象庁長官の許可が必要です。気象業務法で決まっていて無料のサービスでも対象になります。
 
@@ -183,7 +183,7 @@ GoogleのWeather APIのように第三者の予報をAPIで取得する場合も
     - [気象庁ホームページについて (利用規約)](https://www.jma.go.jp/jma/kishou/info/coment.html)
     - [外国法人等が予報業務を行う場合における気象業務法の適用に関する考え方 (PDF)](https://www.jma.go.jp/jma/kishou/minkan/tekiyou.pdf)
 - 報道
-    - [アップル天気予報、無許可か　気象庁指摘で近く取得へ (共同通信)](https://news.yahoo.co.jp/articles/fcb7444803691c485bc561479c3552619492bca7)
+    - [米アップル系列会社、気象予報許可を取得 (共同通信)](https://www.47news.jp/15427310.html)
 - 天気のAPI
     - [Weather APIのポリシー (Google Maps Platform)](https://developers.google.com/maps/documentation/weather/policies)
 - ほかの問い合わせの例
